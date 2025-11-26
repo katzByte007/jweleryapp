@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Bills History - Mathaji Jewellers{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Bills History
+                </h4>
+                <div>
+                    <button class="btn btn-light btn-sm me-2" id="refreshBills">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                    <button class="btn btn-danger btn-sm me-2" id="clearAllBills">
+                        <i class="fas fa-trash me-1"></i>Clear All
+                    </button>
+                    <button class="btn btn-warning btn-sm" id="exportBills">
+                        <i class="fas fa-file-pdf me-1"></i>Export PDF
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="billsTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer</th>
+                                <th>Date</th>
+                                <th>Bill No</th>
+                                <th>Sub Total</th>
+                                <th>SGST</th>
+                                <th>CGST</th>
+                                <th>Grand Total (₹)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billsTableBody">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr id="totalRow" style="display: none;">
+                                <th colspan="7" class="text-end">TOTAL (Rounded)</th>
+                                <th id="totalAmount">₹0</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bill Details Modal -->
+<div class="modal fade" id="billDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bill Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="billDetailsContent">
+                <!-- Bill details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bills_history.js') }}"></script>
+{% endblock %}

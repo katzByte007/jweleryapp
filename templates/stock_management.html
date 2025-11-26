@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Management - Mathaji Jewellers{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-boxes me-2"></i>Stock Management
+                </h4>
+                <div>
+                    <button class="btn btn-primary btn-sm me-2" id="addStockBtn">
+                        <i class="fas fa-plus me-1"></i><span id="addStockBtnText">Add Item Name</span>
+                    </button>
+                    <button class="btn btn-light btn-sm me-2" id="refreshStock">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                    <button class="btn btn-danger btn-sm me-2" id="clearAllStock">
+                        <i class="fas fa-trash me-1"></i>Clear All
+                    </button>
+                    <button class="btn btn-success btn-sm" id="exportStock">
+                        <i class="fas fa-file-pdf me-1"></i>Export PDF
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Item Names Section -->
+                <div id="itemNamesSection" class="mb-4">
+                    <h5 class="mb-3">Item Names</h5>
+                    <div id="itemNamesContainer" class="d-flex flex-wrap gap-2">
+                        <!-- Item names will be displayed here as clickable buttons -->
+                    </div>
+                </div>
+                
+                <!-- Stock Details Table -->
+                <div id="stockDetailsSection" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 id="selectedItemName">Stock Details</h5>
+                        <button class="btn btn-sm btn-secondary" id="backToItemsBtn">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Items
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="stockTable">
+                            <thead class="table-dark" style="background-color: #212529 !important; color: #ffffff !important;">
+                                <tr>
+                                    <th style="color: #ffffff !important;">ID</th>
+                                    <th style="color: #ffffff !important;">Type</th>
+                                    <th style="color: #ffffff !important;">Weight (g)</th>
+                                    <th style="color: #ffffff !important;">Remaining (g)</th>
+                                    <th style="color: #ffffff !important;">Purity</th>
+                                    <th style="color: #ffffff !important;">Quantity</th>
+                                    <th style="color: #ffffff !important;">Purchase Price (₹)</th>
+                                    <th style="color: #ffffff !important;">Vendor</th>
+                                    <th style="color: #ffffff !important;">Image</th>
+                                    <th style="color: #ffffff !important;">Created At</th>
+                                    <th style="color: #ffffff !important;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockTableBody">
+                                <!-- Data will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Item Name Modal -->
+<div class="modal fade" id="addItemNameModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Item Name</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addItemNameForm">
+                    <div class="mb-3">
+                        <label class="form-label">Item Name *</label>
+                        <input type="text" class="form-control" id="newItemName" placeholder="e.g., Ring, Necklace, Earring" required>
+                        <small class="form-text text-muted">Enter a name for the item type</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveItemName">Add Item Name</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Stock Details Modal -->
+<div class="modal fade" id="addStockModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="stockModalTitle">Add Stock Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStockForm">
+                    <input type="hidden" id="stockItemName">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Item Name</label>
+                            <input type="text" class="form-control" id="itemName" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Type *</label>
+                            <input type="text" class="form-control" id="itemType" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Weight (g) *</label>
+                            <input type="number" class="form-control" id="itemWeight" step="0.001" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Purity *</label>
+                            <input type="text" class="form-control" id="itemPurity" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Quantity *</label>
+                            <input type="number" class="form-control" id="itemQuantity" value="1" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Purchase Price (₹) *</label>
+                            <input type="number" class="form-control" id="itemPrice" step="0.01" required>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Vendor Name *</label>
+                            <input type="text" class="form-control" id="vendorName" required>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Image</label>
+                            <input type="file" class="form-control" id="itemImage" accept="image/*">
+                            <small class="form-text text-muted">Upload an image for this stock item</small>
+                            <div id="imagePreview" class="mt-2" style="display: none;">
+                                <img id="previewImg" src="" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 4px;">
+                            </div>
+                            <input type="hidden" id="itemImagePath">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveStock">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/stock_management.js') }}"></script>
+{% endblock %}

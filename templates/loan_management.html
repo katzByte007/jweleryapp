@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Gold & Silver Loans{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-hand-holding-usd me-2"></i>Loan Intake Form
+            </div>
+            <div class="card-body">
+                <form id="loanForm" novalidate>
+                    <input type="hidden" id="photoPath">
+                    <div class="mb-3">
+                        <label class="form-label">Customer Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="customerName" placeholder="Enter full name" required>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label">Gender <span class="text-danger">*</span></label>
+                            <select class="form-select" id="gender" required>
+                                <option value="">Select</option>
+                                <option value="Female">Female</option>
+                                <option value="Male">Male</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Marital Status <span class="text-danger">*</span></label>
+                            <select class="form-select" id="maritalStatus" required>
+                                <option value="">Select</option>
+                                <option value="Single">Single</option>
+                                <option value="Married">Married</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3 mt-3">
+                        <label class="form-label" id="guardianLabel">Guardian / Spouse Name</label>
+                        <input type="text" class="form-control" id="guardianName" placeholder="Father / Husband / Wife name">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" id="address" rows="2" placeholder="Residential address"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                        <input type="tel" class="form-control" id="phone" placeholder="10-digit mobile number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Aadhaar Number</label>
+                        <input type="text" class="form-control" id="aadhar" placeholder="12-digit Aadhaar">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ornament Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="ornamentName" placeholder="e.g., Gold Chain" required>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label">Weight (grams)</label>
+                            <input type="number" class="form-control" id="ornamentWeightG" placeholder="0" step="0.001" min="0">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Weight (milligrams)</label>
+                            <input type="number" class="form-control" id="ornamentWeightMg" placeholder="0" step="1" min="0">
+                        </div>
+                    </div>
+                    <div class="mb-3 mt-3">
+                        <label class="form-label">Loan Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="loanDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Customer Photo</label>
+                        <input class="form-control" type="file" id="customerPhoto" accept="image/*">
+                        <small class="text-muted">JPEG/PNG up to 3 MB</small>
+                    </div>
+                    <div class="text-center mb-3">
+                        <img id="loanPhotoPreview" class="img-fluid rounded shadow-sm d-none" alt="Customer preview">
+                        <button type="button" class="btn btn-link text-danger d-none" id="clearPhotoBtn">Remove photo</button>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary" id="loanSubmitBtn">
+                            <i class="fas fa-save me-1"></i>Save Loan
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="resetFormBtn">
+                            <i class="fas fa-undo me-1"></i>Clear Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-clipboard-list me-2"></i>Loan Register
+                </div>
+                <span class="badge bg-primary" id="loanCountBadge">0 Records</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive loan-table-wrapper">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Phone</th>
+                                <th>Ornament</th>
+                                <th>Weight</th>
+                                <th>Loan Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loanListBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    No loans captured yet. Start by adding a new record.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted small mt-3 mb-0">
+                    Maintain complete pledge details for every customer to stay compliant and organised.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/loan_management.js') }}"></script>
+{% endblock %}
+

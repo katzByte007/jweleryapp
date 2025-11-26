@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Profit & Loss - Mathaji Jewellers{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Profit & Loss / Vendor Transactions
+                </h4>
+                <div>
+                    <button class="btn btn-danger btn-sm me-2" id="clearAllTransactions">
+                        <i class="fas fa-trash me-1"></i>Clear All
+                    </button>
+                    <button class="btn btn-warning btn-sm" id="exportProfitLoss">
+                        <i class="fas fa-file-pdf me-1"></i>Export PDF
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Header actions -->
+                <div class="d-flex justify-content-end mb-2">
+                    <button class="btn btn-sm btn-outline-primary" id="openAddVendor">
+                        <i class="fas fa-user-plus me-1"></i>Add Vendor
+                    </button>
+                </div>
+                <div class="text-muted small mb-3" id="vendorHint">Select or add a vendor to start. Transactions and balances will show for the selected vendor only.</div>
+
+                <!-- Vendors Section (like Stock Management item names) -->
+                <div id="vendorsSection" class="mb-4">
+                    <h5 class="mb-2">Vendors</h5>
+                    <div id="vendorsContainer" class="d-flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Vendor-specific data (hidden until vendor chosen) -->
+                <div id="vendorDataSection" style="display:none;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 id="selectedVendorTitle" class="mb-0">Transactions</h5>
+                    <button class="btn btn-sm btn-secondary" id="backToVendors"><i class="fas fa-arrow-left me-1"></i>Back to Vendors</button>
+                </div>
+                <!-- Add Transaction Form scoped to selected vendor -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <form id="addTransactionForm">
+                            <input type="hidden" id="selectedVendorName">
+                            <div class="row">
+                                <div class="col-md-3 mb-2">
+                                    <label class="form-label">Vendor</label>
+                                    <input type="text" class="form-control" id="selectedVendorDisplay" readonly>
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <label class="form-label">Date</label>
+                                    <input type="date" class="form-control" id="transactionDate">
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <label class="form-label">Type</label>
+                                    <select class="form-select" id="transactionType">
+                                        <option value="Borrow">Borrow</option>
+                                        <option value="Return">Return</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <label class="form-label">Mode</label>
+                                    <select class="form-select" id="transactionMode">
+                                        <option value="Gold">Gold</option>
+                                        <option value="Cash">Cash</option>
+                                    </select>
+                                </div>
+                                <!-- Dynamic fields container -->
+                                <div class="col-12"></div>
+                                <div class="col-md-2 mb-2" id="fieldWeight" style="display:none;">
+                                    <label class="form-label">Weight (g)</label>
+                                    <input type="number" class="form-control" id="weight" step="0.001">
+                                </div>
+                                <div class="col-md-2 mb-2" id="fieldRate" style="display:none;">
+                                    <label class="form-label">Rate (₹/g) on that day</label>
+                                    <input type="number" class="form-control" id="rate" step="0.01">
+                                </div>
+                                <div class="col-md-2 mb-2" id="fieldValue" style="display:none;">
+                                    <label class="form-label">Value (₹)</label>
+                                    <input type="number" class="form-control" id="transactionValue" step="0.01">
+                                </div>
+                                <div class="col-md-2 mb-2" id="fieldReturnRate" style="display:none;">
+                                    <label class="form-label">Return Rate (₹/g) that day</label>
+                                    <input type="number" class="form-control" id="returnRate" step="0.01">
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <label class="form-label">&nbsp;</label>
+                                    <button type="submit" class="btn btn-primary d-block w-100">
+                                        <i class="fas fa-plus me-1"></i>Add
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h5>Transactions</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover" id="transactionsTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Vendor</th>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Value</th>
+                                        <th>Mode</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactionsTableBody">
+                                    <!-- Data will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Balances Section -->
+                <div class="row">
+                    <div class="col-12">
+                        <h5>Vendor Balances</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover" id="balancesTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Vendor</th>
+                                        <th>Gold Balance (g)</th>
+                                        <th>Cash Balance (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="balancesTableBody">
+                                    <!-- Data will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Vendor Modal -->
+<div class="modal fade" id="addVendorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Vendor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addVendorForm">
+                    <div class="mb-3">
+                        <label class="form-label">Vendor Name *</label>
+                        <input type="text" class="form-control" id="newVendorName" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveVendor">Save</button>
+            </div>
+        </div>
+    </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profit_loss.js') }}"></script>
+{% endblock %}

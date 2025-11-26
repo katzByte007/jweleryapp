@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Tag Printing - Mathaji Jewellers{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="fas fa-tags me-2"></i>Tag Printing
+                </h4>
+                <div>
+                    <button class="btn btn-light btn-sm me-2" id="saveTags">
+                        <i class="fas fa-save me-1"></i>Save Tags
+                    </button>
+                    <button class="btn btn-info btn-sm me-2" id="loadTags">
+                        <i class="fas fa-folder-open me-1"></i>Load Tags
+                    </button>
+                    <button class="btn btn-success btn-sm me-2" id="generatePdf">
+                        <i class="fas fa-file-pdf me-1"></i>Generate PDF
+                    </button>
+                    <button class="btn btn-warning btn-sm" id="downloadPdf">
+                        <i class="fas fa-download me-1"></i>Download PDF
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Tag Sheet -->
+                    <div class="col-md-8">
+                        <h5>Click on a tag to select and edit:</h5>
+                        <div class="tag-sheet-container" style="border: 1px solid #ccc; padding: 20px; background: white; max-height: 600px; overflow-y: auto;">
+                            <div id="tagSheet" class="tag-sheet">
+                                <!-- Tags will be generated here -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form -->
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Tag Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold text-primary" id="currentTagLabel">No tag selected</label>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <h6>Fixed Details</h6>
+                                    <div class="mb-2">
+                                        <label class="form-label">Shop Name:</label>
+                                        <input type="text" class="form-control" id="shopName" value="MATHAJI JEWELLERS">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label">Logo:</label>
+                                        <input type="file" class="form-control" id="logoUpload" accept="image/*">
+                                        <small class="text-muted">Upload logo for tags (JPG, PNG, GIF)</small>
+                                    </div>
+                                    <div class="mb-2">
+                                        <small class="text-muted">
+                                            91.6 HUID: [Fixed]<br>
+                                            Chain: [Fixed if applicable]
+                                        </small>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <h6>Variable Details</h6>
+                                    <div class="mb-2">
+                                        <label class="form-label">Item Name:</label>
+                                        <input type="text" class="form-control" id="itemName" placeholder="e.g., Chain, Ring, Necklace">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label">Code:</label>
+                                        <input type="text" class="form-control" id="itemCode" placeholder="e.g., NJ98G, 20-670">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label">Weight (g):</label>
+                                        <input type="text" class="form-control" id="itemWeight" placeholder="e.g., 2.5">
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-primary" id="updateTag" disabled>
+                                        <i class="fas fa-edit me-1"></i>Update Selected Tag
+                                    </button>
+                                    <button class="btn btn-warning" id="clearTag" disabled>
+                                        <i class="fas fa-trash me-1"></i>Clear Selected Tag
+                                    </button>
+                                    <button class="btn btn-info btn-sm" id="testData">
+                                        <i class="fas fa-bug me-1"></i>Test Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- File Input for Loading Tags -->
+<input type="file" id="loadTagsInput" accept=".json" style="display: none;">
+
+<!-- File Input for Saving Tags -->
+<input type="file" id="saveTagsInput" accept=".json" style="display: none;">
+
+<!-- PDF Viewer Modal -->
+<div class="modal fade" id="tagPdfModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tag Sheet PDF</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <iframe id="tagPdfViewer" width="100%" height="600px" style="border: none;"></iframe>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="downloadTagPdf">Download PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/tag_printing.js') }}"></script>
+{% endblock %}

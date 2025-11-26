@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Mathaji Jewellers{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Premium Analytics Dashboard
+                    </h4>
+                    <div>
+                        <select class="form-select form-select-sm me-2" id="timeFrame" style="width: auto; display: inline-block;">
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly" selected>Monthly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                        <button class="btn btn-light btn-sm" id="refreshAnalytics">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Key Metrics Cards -->
+                <div class="row mb-4">
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Total Revenue</h6>
+                                        <h3 id="totalRevenue">₹0</h3>
+                                        <small id="revenueChange">+0%</small>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-rupee-sign fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Total Profit</h6>
+                                        <h3 id="totalProfit">₹0</h3>
+                                        <small id="profitChange">+0%</small>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-chart-line fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Total Bills</h6>
+                                        <h3 id="totalBills">0</h3>
+                                        <small id="billsChange">+0%</small>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-file-invoice fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Avg. Bill Value</h6>
+                                        <h3 id="avgBillValue">₹0</h3>
+                                        <small id="avgBillChange">+0%</small>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-calculator fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="row mb-4">
+                    <!-- Sales Trend Chart -->
+                    <div class="col-lg-8 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-line me-2"></i>Sales Trend
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="salesTrendChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Payment Methods Chart -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-credit-card me-2"></i>Payment Methods
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="paymentMethodsChart" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Analytics Row -->
+                <div class="row mb-4">
+                    <!-- Monthly Revenue Chart -->
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-bar me-2"></i>Monthly Revenue Breakdown
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="monthlyRevenueChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Top Customers Chart -->
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-users me-2"></i>Top Customers
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="topCustomersChart" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Analytics Tables -->
+                <div class="row">
+                    <!-- Profit & Loss Analysis -->
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-pie me-2"></i>Profit & Loss Analysis
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Period</th>
+                                                <th>Revenue</th>
+                                                <th>Profit</th>
+                                                <th>Margin %</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="profitLossTable">
+                                            <!-- Data will be loaded here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stock Analysis -->
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-boxes me-2"></i>Stock Analysis
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Item Type</th>
+                                                <th>Quantity</th>
+                                                <th>Value</th>
+                                                <th>% of Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="stockAnalysisTable">
+                                            <!-- Data will be loaded here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Analytics -->
+                <div class="row">
+                    <!-- Growth Metrics -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-trending-up me-2"></i>Growth Metrics
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center">
+                                    <div class="col-6 mb-3">
+                                        <h6 class="text-muted">Revenue Growth</h6>
+                                        <h4 class="text-success" id="revenueGrowth">+0%</h4>
+                                    </div>
+                                    <div class="col-6 mb-3">
+                                        <h6 class="text-muted">Customer Growth</h6>
+                                        <h4 class="text-info" id="customerGrowth">+0%</h4>
+                                    </div>
+                                    <div class="col-6">
+                                        <h6 class="text-muted">Profit Growth</h6>
+                                        <h4 class="text-warning" id="profitGrowth">+0%</h4>
+                                    </div>
+                                    <div class="col-6">
+                                        <h6 class="text-muted">Bill Growth</h6>
+                                        <h4 class="text-primary" id="billGrowth">+0%</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Performance Indicators -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Performance Indicators
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Customer Satisfaction</span>
+                                        <span id="customerSatisfaction">95%</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-success" style="width: 95%"></div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Inventory Turnover</span>
+                                        <span id="inventoryTurnover">8.5x</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-info" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Profit Margin</span>
+                                        <span id="profitMargin">12.5%</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-warning" style="width: 75%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Stats -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-info-circle me-2"></i>Quick Stats
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center">
+                                    <div class="col-12 mb-3">
+                                        <h6 class="text-muted">Best Selling Day</h6>
+                                        <h5 id="bestSellingDay">Monday</h5>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <h6 class="text-muted">Peak Hour</h6>
+                                        <h5 id="peakHour">2:00 PM</h5>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <h6 class="text-muted">Most Popular Item</h6>
+                                        <h5 id="popularItem">Gold Chain</h5>
+                                    </div>
+                                    <div class="col-12">
+                                        <h6 class="text-muted">Total Gold Weight</h6>
+                                        <h5 id="totalGoldWeight">125.5g</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}
