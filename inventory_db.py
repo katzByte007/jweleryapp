@@ -11,57 +11,70 @@ def create_tables():
       - stocks
       - vendor_transactions
     """
-    conn = sqlite3.connect(DB_FILENAME)
-    c = conn.cursor()
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS stocks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            item_name TEXT,
-            item_type TEXT,
-            weight REAL,
-            remaining_weight REAL,
-            purity TEXT,
-            quantity INTEGER,
-            purchase_price REAL,
-            vendor_name TEXT,
-            image_path TEXT,
-            created_at TEXT
-        )
-    ''')
-    # Add new columns if they don't exist (for migration)
-    c.execute('PRAGMA table_info(stocks)')
-    columns = [col[1] for col in c.fetchall()]
-    if 'remaining_weight' not in columns:
-        c.execute('ALTER TABLE stocks ADD COLUMN remaining_weight REAL')
-        c.execute('UPDATE stocks SET remaining_weight = weight WHERE remaining_weight IS NULL')
-    if 'image_path' not in columns:
-        c.execute('ALTER TABLE stocks ADD COLUMN image_path TEXT')
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS vendor_transactions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            vendor_name TEXT,
-            date TEXT,
-            transaction_type TEXT,
-            value REAL,
-            mode TEXT,
-            notes TEXT
-        )
-    ''')
-    # Vendors master table
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS vendors (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT UNIQUE,
-            created_at TEXT
-        )
-    ''')
-    # Add created_at column if it doesn't exist (for migration)
-    c.execute('PRAGMA table_info(vendors)')
-    columns = [col[1] for col in c.fetchall()]
-    if 'created_at' not in columns:
-        c.execute('ALTER TABLE vendors ADD COLUMN created_at TEXT')
-    conn.commit()
-    conn.close()
+    try:
+        conn = sqlite3.connect(DB_FILENAME)
+        c = conn.cursor()
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS stocks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_name TEXT,
+                item_type TEXT,
+                weight REAL,
+                remaining_weight REAL,
+                purity TEXT,
+                quantity INTEGER,
+                purchase_price REAL,
+                vendor_name TEXT,
+                image_path TEXT,
+                created_at TEXT
+            )
+        ''')
+        # Add new columns if they don't exist (for migration)
+        try:
+            c.execute('PRAGMA table_info(stocks)')
+            columns = [col[1] for col in c.fetchall()]
+            if 'remaining_weight' not in columns:
+                c.execute('ALTER TABLE stocks ADD COLUMN remaining_weight REAL')
+                c.execute('UPDATE stocks SET remaining_weight = weight WHERE remaining_weight IS NULL')
+            if 'image_path' not in columns:
+                c.execute('ALTER TABLE stocks ADD COLUMN image_path TEXT')
+        except Exception as e:
+            print(f"Warning: Could not migrate stocks table: {e}")
+        
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS vendor_transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                vendor_name TEXT,
+                date TEXT,
+                transaction_type TEXT,
+                value REAL,
+                mode TEXT,
+                notes TEXT
+            )
+        ''')
+        # Vendors master table
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS vendors (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT UNIQUE,
+                created_at TEXT
+            )
+        ''')
+        # Add created_at column if it doesn't exist (for migration)
+        try:
+            c.execute('PRAGMA table_info(vendors)')
+            columns = [col[1] for col in c.fetchall()]
+            if 'created_at' not in columns:
+                c.execute('ALTER TABLE vendors ADD COLUMN created_at TEXT')
+        except Exception as e:
+            print(f"Warning: Could not migrate vendors table: {e}")
+        
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"Error creating inventory tables: {e}")
+        return False
 
 def insert_stock(item_name, item_type, weight, purity, quantity, purchase_price, vendor_name, image_path=None, created_at=None):
     if created_at is None:
@@ -77,12 +90,21 @@ def insert_stock(item_name, item_type, weight, purity, quantity, purchase_price,
     conn.close()
 
 def get_all_stocks():
-    conn = sqlite3.connect(DB_FILENAME)
-    c = conn.cursor()
-    c.execute('SELECT id, item_name, item_type, weight, remaining_weight, purity, quantity, purchase_price, vendor_name, image_path, created_at FROM stocks ORDER BY id DESC')
-    rows = c.fetchall()
-    conn.close()
-    return rows
+    try:
+        # Ensure table exists
+        create_tables()
+        conn = sqlite3.connect(DB_FILENAME)
+        c = conn.cursor()
+        c.execute('SELECT id, item_name, item_type, weight, remaining_weight, purity, quantity, purchase_price, vendor_name, image_path, created_at FROM stocks ORDER BY id DESC')
+        rows = c.fetchall()
+        conn.close()
+        return rows
+    except sqlite3.OperationalError as e:
+        if "no such table" in str(e).lower():
+            print(f"Warning: Stocks table does not exist. Creating it now...")
+            create_tables()
+            return []
+        raise
 
 def get_unique_item_names():
     """Get all unique item names from stocks"""
@@ -251,12 +273,21 @@ def get_single_vendor_balance(vendor_name):
     return {'gold_balance': bg - rg, 'cash_balance': bc - rc}
 
 def get_vendors():
-    conn = sqlite3.connect(DB_FILENAME)
-    c = conn.cursor()
-    c.execute('SELECT name FROM vendors ORDER BY name ASC')
-    rows = c.fetchall()
-    conn.close()
-    return [r[0] for r in rows]
+    try:
+        # Ensure table exists
+        create_tables()
+        conn = sqlite3.connect(DB_FILENAME)
+        c = conn.cursor()
+        c.execute('SELECT name FROM vendors ORDER BY name ASC')
+        rows = c.fetchall()
+        conn.close()
+        return [r[0] for r in rows]
+    except sqlite3.OperationalError as e:
+        if "no such table" in str(e).lower():
+            print(f"Warning: Vendors table does not exist. Creating it now...")
+            create_tables()
+            return []
+        raise
 
 def add_vendor(name):
     if not name:
@@ -264,5 +295,21 @@ def add_vendor(name):
     conn = sqlite3.connect(DB_FILENAME)
     c = conn.cursor()
     c.execute('INSERT OR IGNORE INTO vendors (name, created_at) VALUES (?, ?)', (name, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+    conn.commit()
+    conn.close()
+
+def clear_all_stocks():
+    """Delete all stocks from the database."""
+    conn = sqlite3.connect(DB_FILENAME)
+    c = conn.cursor()
+    c.execute('DELETE FROM stocks')
+    conn.commit()
+    conn.close()
+
+def clear_all_transactions():
+    """Delete all vendor transactions from the database."""
+    conn = sqlite3.connect(DB_FILENAME)
+    c = conn.cursor()
+    c.execute('DELETE FROM vendor_transactions')
     conn.commit()
     conn.close()

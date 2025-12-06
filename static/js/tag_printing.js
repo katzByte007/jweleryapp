@@ -23,6 +23,7 @@ function initializeTagPrinting() {
     document.getElementById('itemCode').addEventListener('input', liveUpdate);
     document.getElementById('itemWeight').addEventListener('input', liveUpdate);
     document.getElementById('shopName').addEventListener('input', liveUpdate);
+    document.getElementById('huidText').addEventListener('input', liveUpdate);
     document.getElementById('logoUpload').addEventListener('change', handleLogoUpload);
     
     // Initialize tag sheet
@@ -100,11 +101,14 @@ function selectTag(tagId) {
             document.getElementById('itemCode').value = data.code || '';
             document.getElementById('itemWeight').value = data.weight || '';
             document.getElementById('shopName').value = data.shop_name || 'MATHAJI JEWELLERS';
+            document.getElementById('huidText').value = data.huid || '91.6 HUID';
         } else {
             // Clear form for new tag
             document.getElementById('itemName').value = '';
             document.getElementById('itemCode').value = '';
             document.getElementById('itemWeight').value = '';
+            // Keep HUID and shop name as defaults
+            document.getElementById('huidText').value = document.getElementById('huidText').value || '91.6 HUID';
         }
     }
 }
@@ -112,6 +116,15 @@ function selectTag(tagId) {
 function liveUpdate() {
     if (currentTag !== null) {
         updateCurrentTag();
+    } else {
+        // If no tag is selected but HUID changed, update all tags with data
+        const huidValue = document.getElementById('huidText').value || '91.6 HUID';
+        Object.keys(tagData).forEach(tagId => {
+            if (tagData[tagId]) {
+                tagData[tagId].huid = huidValue;
+                MathajiUtils.updateTagDisplay(parseInt(tagId), tagData[tagId]);
+            }
+        });
     }
 }
 
@@ -151,7 +164,8 @@ function updateCurrentTag() {
         shop_name: document.getElementById('shopName').value || '',
         item_name: document.getElementById('itemName').value || '',
         code: document.getElementById('itemCode').value || '',
-        weight: document.getElementById('itemWeight').value || ''
+        weight: document.getElementById('itemWeight').value || '',
+        huid: document.getElementById('huidText').value || '91.6 HUID'
     };
     
     // Only store tag data if it has meaningful content
@@ -227,6 +241,7 @@ function handleLoadTags(event) {
 function validateTagData() {
     const validTags = {};
     let hasValidData = false;
+    const huidValue = document.getElementById('huidText').value || '91.6 HUID';
     
     for (const [tagId, data] of Object.entries(tagData)) {
         if (data && (data.item_name || data.code || data.weight)) {
@@ -235,7 +250,8 @@ function validateTagData() {
                 shop_name: data.shop_name || 'MATHAJI JEWELLERS',
                 item_name: data.item_name || '',
                 code: data.code || '',
-                weight: data.weight || ''
+                weight: data.weight || '',
+                huid: data.huid || huidValue
             };
             hasValidData = true;
         }
@@ -252,17 +268,20 @@ function testTagData() {
     
     // Add some test data if none exists
     if (!hasValidData) {
+        const huidValue = document.getElementById('huidText').value || '91.6 HUID';
         tagData[0] = {
             shop_name: 'MATHAJI JEWELLERS',
             item_name: 'Gold Chain',
             code: 'GC001',
-            weight: '2.5'
+            weight: '2.5',
+            huid: huidValue
         };
         tagData[1] = {
             shop_name: 'MATHAJI JEWELLERS',
             item_name: 'Gold Ring',
             code: 'GR002',
-            weight: '1.8'
+            weight: '1.8',
+            huid: huidValue
         };
         
         // Update the display
@@ -440,6 +459,7 @@ MathajiUtils.updateTagDisplay = function(tagId, data) {
     const itemElement = tag.querySelector('.tag-item');
     const codeElement = tag.querySelector('.tag-code');
     const weightElement = tag.querySelector('.tag-weight');
+    const huidElement = tag.querySelector('.tag-huid');
     const logoImg = tag.querySelector('.tag-logo-img');
     
     // Update logo display
@@ -450,8 +470,12 @@ MathajiUtils.updateTagDisplay = function(tagId, data) {
         logoImg.style.display = 'none';
     }
     
+    // Get current HUID value from input or use data
+    const huidValue = document.getElementById('huidText') ? document.getElementById('huidText').value : (data.huid || '91.6 HUID');
+    
     if (shopElement) shopElement.textContent = (data.shop_name || '').substring(0, 15);
     if (itemElement) itemElement.textContent = (data.item_name || '').substring(0, 12);
     if (codeElement) codeElement.textContent = (data.code || '').substring(0, 15);
     if (weightElement) weightElement.textContent = data.weight ? `Wt: ${data.weight}g` : '';
+    if (huidElement) huidElement.textContent = huidValue;
 };

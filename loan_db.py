@@ -27,31 +27,36 @@ LOAN_FIELDS = [
 
 def create_table():
     """Create the loans table if it doesn't exist."""
-    conn = sqlite3.connect(DB_FILENAME)
-    cursor = conn.cursor()
-    cursor.execute(
-        """
-        CREATE TABLE IF NOT EXISTS loans (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_name TEXT NOT NULL,
-            gender TEXT,
-            marital_status TEXT,
-            guardian_name TEXT,
-            address TEXT,
-            phone TEXT,
-            aadhar TEXT,
-            ornament_name TEXT,
-            ornament_weight_g REAL,
-            ornament_weight_mg REAL,
-            loan_date TEXT,
-            photo_path TEXT,
-            created_at TEXT,
-            updated_at TEXT
+    try:
+        conn = sqlite3.connect(DB_FILENAME)
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS loans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_name TEXT NOT NULL,
+                gender TEXT,
+                marital_status TEXT,
+                guardian_name TEXT,
+                address TEXT,
+                phone TEXT,
+                aadhar TEXT,
+                ornament_name TEXT,
+                ornament_weight_g REAL,
+                ornament_weight_mg REAL,
+                loan_date TEXT,
+                photo_path TEXT,
+                created_at TEXT,
+                updated_at TEXT
+            )
+            """
         )
-        """
-    )
-    conn.commit()
-    conn.close()
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"Error creating loans table: {e}")
+        return False
 
 
 def _row_to_dict(row):
@@ -159,21 +164,30 @@ def update_loan(loan_id, data):
 
 
 def get_all_loans():
-    conn = sqlite3.connect(DB_FILENAME)
-    cursor = conn.cursor()
-    cursor.execute(
-        """
-        SELECT
-            id, customer_name, gender, marital_status, guardian_name, address,
-            phone, aadhar, ornament_name, ornament_weight_g, ornament_weight_mg,
-            loan_date, photo_path, created_at, updated_at
-        FROM loans
-        ORDER BY id DESC
-        """
-    )
-    rows = cursor.fetchall()
-    conn.close()
-    return [_row_to_dict(row) for row in rows]
+    try:
+        # Ensure table exists
+        create_table()
+        conn = sqlite3.connect(DB_FILENAME)
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT
+                id, customer_name, gender, marital_status, guardian_name, address,
+                phone, aadhar, ornament_name, ornament_weight_g, ornament_weight_mg,
+                loan_date, photo_path, created_at, updated_at
+            FROM loans
+            ORDER BY id DESC
+            """
+        )
+        rows = cursor.fetchall()
+        conn.close()
+        return [_row_to_dict(row) for row in rows]
+    except sqlite3.OperationalError as e:
+        if "no such table" in str(e).lower():
+            print(f"Warning: Loans table does not exist. Creating it now...")
+            create_table()
+            return []
+        raise
 
 
 def get_loan_by_id(loan_id):

@@ -10,25 +10,30 @@ def create_tables():
     Includes bill_number TEXT which will be generated automatically
     in billing_logic.py (daily-reset like YYYY-MM-DD-###).
     """
-    conn = sqlite3.connect(DB_FILENAME)
-    c = conn.cursor()
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS bills (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_name TEXT,
-            address TEXT,
-            contact TEXT,
-            date TEXT,
-            bill_number TEXT,
-            weight REAL,
-            gold_rate REAL,
-            discount REAL,
-            grand_total REAL,
-            bill_json TEXT
-        )
-    ''')
-    conn.commit()
-    conn.close()
+    try:
+        conn = sqlite3.connect(DB_FILENAME)
+        c = conn.cursor()
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS bills (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_name TEXT,
+                address TEXT,
+                contact TEXT,
+                date TEXT,
+                bill_number TEXT,
+                weight REAL,
+                gold_rate REAL,
+                discount REAL,
+                grand_total REAL,
+                bill_json TEXT
+            )
+        ''')
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"Error creating bills table: {e}")
+        return False
 
 def insert_bill(customer_name, address, contact, date, bill_number,
                 weight, gold_rate, discount, grand_total, bill_json):
@@ -49,12 +54,21 @@ def insert_bill(customer_name, address, contact, date, bill_number,
 
 def get_all_bills():
     """Return a list of all bills, newest first."""
-    conn = sqlite3.connect(DB_FILENAME)
-    c = conn.cursor()
-    c.execute('SELECT id, customer_name, date, bill_number, grand_total, bill_json FROM bills ORDER BY id DESC')
-    rows = c.fetchall()
-    conn.close()
-    return rows
+    try:
+        # Ensure table exists
+        create_tables()
+        conn = sqlite3.connect(DB_FILENAME)
+        c = conn.cursor()
+        c.execute('SELECT id, customer_name, date, bill_number, grand_total, bill_json FROM bills ORDER BY id DESC')
+        rows = c.fetchall()
+        conn.close()
+        return rows
+    except sqlite3.OperationalError as e:
+        if "no such table" in str(e).lower():
+            print(f"Warning: Bills table does not exist. Creating it now...")
+            create_tables()
+            return []
+        raise
 
 def get_bill_by_id(bill_id):
     """Return a single bill record by ID."""
@@ -64,3 +78,39 @@ def get_bill_by_id(bill_id):
     row = c.fetchone()
     conn.close()
     return row
+
+def delete_bill(bill_id):
+    """Delete a bill by ID. Returns True if deleted, False if not found."""
+    conn = sqlite3.connect(DB_FILENAME)
+    c = conn.cursor()
+    c.execute('DELETE FROM bills WHERE id = ?', (bill_id,))
+    deleted = c.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted
+
+def get_bills_by_date_range(start_date, end_date=None, exclude_end=False):
+    """Get bills within a date range. Returns list of (id, customer_name, date, bill_number, grand_total, bill_json).
+    Date comparison handles both 'YYYY-MM-DD' and 'YYYY-MM-DD HH:MM:SS' formats.
+    If exclude_end is True, uses < instead of <= for end_date comparison."""
+    conn = sqlite3.connect(DB_FILENAME)
+    c = conn.cursor()
+    if end_date:
+        # Use date() function to extract date part for comparison
+        if exclude_end:
+            c.execute('SELECT id, customer_name, date, bill_number, grand_total, bill_json FROM bills WHERE date(date) >= date(?) AND date(date) < date(?) ORDER BY date DESC', (start_date, end_date))
+        else:
+            c.execute('SELECT id, customer_name, date, bill_number, grand_total, bill_json FROM bills WHERE date(date) >= date(?) AND date(date) <= date(?) ORDER BY date DESC', (start_date, end_date))
+    else:
+        c.execute('SELECT id, customer_name, date, bill_number, grand_total, bill_json FROM bills WHERE date(date) >= date(?) ORDER BY date DESC', (start_date,))
+    rows = c.fetchall()
+    conn.close()
+    return rows
+
+def clear_all_bills():
+    """Delete all bills from the database."""
+    conn = sqlite3.connect(DB_FILENAME)
+    c = conn.cursor()
+    c.execute('DELETE FROM bills')
+    conn.commit()
+    conn.close()

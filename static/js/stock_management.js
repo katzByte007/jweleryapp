@@ -32,8 +32,13 @@ function handleAddStockClick() {
 }
 
 async function loadItemNames() {
+    const refreshBtn = document.getElementById('refreshStock');
+    let originalText = null;
+    
     try {
-        const originalText = MathajiUtils.showLoading(document.getElementById('refreshStock'));
+        if (refreshBtn) {
+            originalText = MathajiUtils.showLoading(refreshBtn);
+        }
         
         const itemNames = await MathajiUtils.apiCall('/api/get_item_names');
         
@@ -43,7 +48,9 @@ async function loadItemNames() {
         console.error('Error loading item names:', error);
         MathajiUtils.showAlert('Error loading item names', 'danger');
     } finally {
-        MathajiUtils.hideLoading(document.getElementById('refreshStock'), originalText);
+        if (refreshBtn && originalText !== null) {
+            MathajiUtils.hideLoading(refreshBtn, originalText);
+        }
     }
 }
 
@@ -214,12 +221,14 @@ async function saveItemName() {
             return;
         }
         
-        originalText = MathajiUtils.showLoading(saveBtn);
+        if (saveBtn) {
+            originalText = MathajiUtils.showLoading(saveBtn);
+        }
         
         const itemName = document.getElementById('newItemName').value.trim();
         if (!itemName) {
             MathajiUtils.showAlert('Please enter an item name.', 'warning');
-            if (originalText) {
+            if (saveBtn && originalText !== null) {
                 MathajiUtils.hideLoading(saveBtn, originalText);
             }
             return;
@@ -243,8 +252,13 @@ async function saveItemName() {
         });
         
         // Close modal and refresh item names
-        const modal = bootstrap.Modal.getInstance(document.getElementById('addItemNameModal'));
-        modal.hide();
+        const modalElement = document.getElementById('addItemNameModal');
+        if (modalElement) {
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                modal.hide();
+            }
+        }
         
         // Automatically show stock details for the new item
         await loadItemNames();
@@ -262,7 +276,7 @@ async function saveItemName() {
         const errorMessage = error.message || 'Unknown error occurred';
         MathajiUtils.showAlert(`Error saving item name: ${errorMessage}`, 'danger');
     } finally {
-        if (saveBtn && originalText) {
+        if (saveBtn && originalText !== null) {
             MathajiUtils.hideLoading(saveBtn, originalText);
         }
     }
@@ -406,8 +420,11 @@ async function clearAllStock() {
         return;
     }
     
+    const clearBtn = document.getElementById('clearAllStock');
+    let originalText = null;
+    
     try {
-        const originalText = MathajiUtils.showLoading(document.getElementById('clearAllStock'));
+        originalText = MathajiUtils.showLoading(clearBtn);
         
         await MathajiUtils.apiCall('/api/clear_all_stocks', {
             method: 'POST'
@@ -420,14 +437,20 @@ async function clearAllStock() {
         
     } catch (error) {
         console.error('Error clearing stock:', error);
+        MathajiUtils.showAlert('Error clearing stock: ' + (error.message || 'Unknown error'), 'danger');
     } finally {
-        MathajiUtils.hideLoading(document.getElementById('clearAllStock'), originalText);
+        if (clearBtn && originalText) {
+            MathajiUtils.hideLoading(clearBtn, originalText);
+        }
     }
 }
 
 async function exportStockPdf() {
+    const exportBtn = document.getElementById('exportStock');
+    let originalText = null;
+    
     try {
-        const originalText = MathajiUtils.showLoading(document.getElementById('exportStock'));
+        originalText = MathajiUtils.showLoading(exportBtn);
         
         const response = await fetch('/api/export_stocks_pdf');
         
@@ -449,8 +472,11 @@ async function exportStockPdf() {
         
     } catch (error) {
         console.error('Error exporting stock:', error);
+        MathajiUtils.showAlert('Error exporting stock: ' + (error.message || 'Unknown error'), 'danger');
     } finally {
-        MathajiUtils.hideLoading(document.getElementById('exportStock'), originalText);
+        if (exportBtn && originalText) {
+            MathajiUtils.hideLoading(exportBtn, originalText);
+        }
     }
 }
 

@@ -41,8 +41,24 @@ def ensure_folders():
     for folder in folders:
         os.makedirs(folder, exist_ok=True)
 
-# Ensure loan table exists on startup
-loan_db.create_table()
+# Ensure all database tables exist on startup
+try:
+    database.create_tables()
+    print("✓ Bills table created/verified")
+except Exception as e:
+    print(f"✗ Error creating bills table: {e}")
+
+try:
+    inventory_db.create_tables()
+    print("✓ Inventory tables created/verified")
+except Exception as e:
+    print(f"✗ Error creating inventory tables: {e}")
+
+try:
+    loan_db.create_table()
+    print("✓ Loans table created/verified")
+except Exception as e:
+    print(f"✗ Error creating loans table: {e}")
 
 @app.route('/')
 def index():
@@ -695,11 +711,7 @@ def export_profit_loss_pdf():
 @app.route('/api/clear_all_bills', methods=['POST'])
 def clear_all_bills():
     try:
-        from supabase_client import get_supabase_client
-        supabase = get_supabase_client()
-
-        # Delete all bills
-        supabase.table('bills').delete().neq('id', 0).execute()
+        database.clear_all_bills()
         return jsonify({'message': 'All bills cleared successfully'})
     except Exception as e:
         return jsonify({'error': str(e)}), 400
@@ -707,11 +719,7 @@ def clear_all_bills():
 @app.route('/api/clear_all_stocks', methods=['POST'])
 def clear_all_stocks():
     try:
-        from supabase_client import get_supabase_client
-        supabase = get_supabase_client()
-
-        # Delete all stocks
-        supabase.table('stocks').delete().neq('id', 0).execute()
+        inventory_db.clear_all_stocks()
         return jsonify({'message': 'All stocks cleared successfully'})
     except Exception as e:
         return jsonify({'error': str(e)}), 400
@@ -719,11 +727,7 @@ def clear_all_stocks():
 @app.route('/api/clear_all_transactions', methods=['POST'])
 def clear_all_transactions():
     try:
-        from supabase_client import get_supabase_client
-        supabase = get_supabase_client()
-
-        # Delete all transactions
-        supabase.table('vendor_transactions').delete().neq('id', 0).execute()
+        inventory_db.clear_all_transactions()
         return jsonify({'message': 'All transactions cleared successfully'})
     except Exception as e:
         return jsonify({'error': str(e)}), 400
@@ -867,9 +871,10 @@ def generate_tags_pdf():
                 # Increased spacing between right-side elements for better readability
                 right_spacing = line_height * 1.4
 
-                # "91.6 HUID" (top right, centered vertically)
+                # HUID text (top right, centered vertically) - editable from tag data
+                huid_text = data.get('huid', '91.6 HUID')
                 c.setFont("Helvetica-Bold", 6.5)
-                c.drawRightString(right_pad_adjusted, right_text_y, "91.6 HUID")
+                c.drawRightString(right_pad_adjusted, right_text_y, huid_text)
                 right_text_y -= right_spacing
 
                 # Code (middle right)
@@ -980,9 +985,6 @@ def upload_loan_photo():
 def analytics_overview():
     try:
         from datetime import datetime, timedelta
-        from supabase_client import get_supabase_client
-
-        supabase = get_supabase_client()
 
         # Get time frame from query parameter
         time_frame = request.args.get('timeframe', 'monthly')
@@ -990,23 +992,17 @@ def analytics_overview():
         # Calculate date range based on time frame
         now = datetime.now()
         if time_frame == 'weekly':
-            start_date = now - timedelta(days=7)
+            start_date = (now - timedelta(days=7)).strftime('%Y-%m-%d')
         elif time_frame == 'monthly':
-            start_date = now - timedelta(days=30)
+            start_date = (now - timedelta(days=30)).strftime('%Y-%m-%d')
         else:  # yearly
-            start_date = now - timedelta(days=365)
+            start_date = (now - timedelta(days=365)).strftime('%Y-%m-%d')
 
-        # Get bills data from Supabase
-        result = supabase.table('bills')\
-            .select('id, customer_name, date, grand_total, bill_json')\
-            .gte('date', start_date.strftime('%Y-%m-%d'))\
-            .order('date', desc=True)\
-            .execute()
-
-        bills = result.data
+        # Get bills data from SQLite
+        bills = database.get_bills_by_date_range(start_date)
 
         # Calculate metrics
-        total_revenue = sum(float(bill['grand_total'] or 0) for bill in bills)
+        total_revenue = sum(float(bill[4] or 0) for bill in bills)  # grand_total is at index 4
         total_bills = len(bills)
         avg_bill_value = total_revenue / total_bills if total_bills > 0 else 0
 
@@ -1015,26 +1011,23 @@ def analytics_overview():
 
         # Get previous period for comparison
         if time_frame == 'weekly':
-            prev_start = start_date - timedelta(days=7)
+            prev_start = (datetime.strptime(start_date, '%Y-%m-%d') - timedelta(days=7)).strftime('%Y-%m-%d')
+            prev_end = start_date
         elif time_frame == 'monthly':
-            prev_start = start_date - timedelta(days=30)
+            prev_start = (datetime.strptime(start_date, '%Y-%m-%d') - timedelta(days=30)).strftime('%Y-%m-%d')
+            prev_end = start_date
         else:
-            prev_start = start_date - timedelta(days=365)
+            prev_start = (datetime.strptime(start_date, '%Y-%m-%d') - timedelta(days=365)).strftime('%Y-%m-%d')
+            prev_end = start_date
 
-        # Get previous period bills
-        prev_result = supabase.table('bills')\
-            .select('grand_total')\
-            .gte('date', prev_start.strftime('%Y-%m-%d'))\
-            .lt('date', start_date.strftime('%Y-%m-%d'))\
-            .execute()
-
-        prev_bills_data = prev_result.data
-        prev_revenue = sum(float(bill['grand_total'] or 0) for bill in prev_bills_data)
-        prev_bills = len(prev_bills_data)
+        # Get previous period bills (exclude end date to avoid overlap)
+        prev_bills = database.get_bills_by_date_range(prev_start, prev_end, exclude_end=True)
+        prev_revenue = sum(float(bill[4] or 0) for bill in prev_bills)
+        prev_bills_count = len(prev_bills)
 
         # Calculate growth percentages
         revenue_growth = ((total_revenue - prev_revenue) / prev_revenue * 100) if prev_revenue > 0 else 0
-        bills_growth = ((total_bills - prev_bills) / prev_bills * 100) if prev_bills > 0 else 0
+        bills_growth = ((total_bills - prev_bills_count) / prev_bills_count * 100) if prev_bills_count > 0 else 0
 
         return jsonify({
             'total_revenue': total_revenue,
@@ -1053,13 +1046,11 @@ def analytics_overview():
 def analytics_sales_trend():
     try:
         from datetime import datetime, timedelta
-        from supabase_client import get_supabase_client
         from collections import defaultdict
 
-        supabase = get_supabase_client()
         time_frame = request.args.get('timeframe', 'monthly')
 
-        # Get bills data from Supabase
+        # Get bills data from SQLite
         if time_frame == 'weekly':
             start_date = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
         elif time_frame == 'monthly':
@@ -1067,27 +1058,22 @@ def analytics_sales_trend():
         else:  # yearly
             start_date = '1900-01-01'  # Get all data
 
-        result = supabase.table('bills')\
-            .select('date, grand_total')\
-            .gte('date', start_date)\
-            .order('date')\
-            .execute()
-
-        bills = result.data
+        bills = database.get_bills_by_date_range(start_date)
 
         # Group data by period
         grouped_data = defaultdict(lambda: {'revenue': 0, 'bills': 0})
 
         for bill in bills:
-            bill_date = bill['date']
-            revenue = float(bill['grand_total'] or 0)
+            # bill is tuple: (id, customer_name, date, bill_number, grand_total, bill_json)
+            bill_date = bill[2]  # date is at index 2
+            revenue = float(bill[4] or 0)  # grand_total is at index 4
 
             if time_frame == 'weekly':
-                # Group by day
-                period = bill_date
+                # Group by day (extract date part if datetime format)
+                period = bill_date.split(' ')[0] if ' ' in bill_date else bill_date
             elif time_frame == 'monthly':
                 # Group by month (YYYY-MM)
-                period = bill_date[:7]
+                period = bill_date[:7] if len(bill_date) >= 7 else bill_date[:4]
             else:  # yearly
                 # Group by year
                 period = bill_date[:4]
@@ -1110,27 +1096,20 @@ def analytics_sales_trend():
 @app.route('/api/analytics/payment_methods')
 def analytics_payment_methods():
     try:
-        from supabase_client import get_supabase_client
-
-        supabase = get_supabase_client()
-
-        # Get payment methods from bill_json
-        result = supabase.table('bills')\
-            .select('bill_json')\
-            .not_.is_('bill_json', 'null')\
-            .execute()
-
-        bills = result.data
+        # Get all bills from SQLite
+        bills = database.get_all_bills()
 
         payment_data = {'CASH': 0, 'UPI': 0, 'CHEQUE': 0}
 
         for bill in bills:
             try:
-                bill_json = bill.get('bill_json', {})
-                # bill_json is already a dict in Supabase (JSONB type)
-                if isinstance(bill_json, str):
-                    import json
-                    bill_json = json.loads(bill_json)
+                # bill is tuple: (id, customer_name, date, bill_number, grand_total, bill_json)
+                bill_json_str = bill[5]  # bill_json is at index 5
+                if not bill_json_str:
+                    continue
+                
+                # Parse JSON string
+                bill_json = json.loads(bill_json_str)
 
                 payment_modes = bill_json.get('payment_modes', {})
                 for method, amount in payment_modes.items():
@@ -1147,24 +1126,18 @@ def analytics_payment_methods():
 @app.route('/api/analytics/top_customers')
 def analytics_top_customers():
     try:
-        from supabase_client import get_supabase_client
         from collections import defaultdict
 
-        supabase = get_supabase_client()
-
-        # Get all bills
-        result = supabase.table('bills')\
-            .select('customer_name, grand_total')\
-            .execute()
-
-        bills = result.data
+        # Get all bills from SQLite
+        bills = database.get_all_bills()
 
         # Group by customer name
         customer_data = defaultdict(lambda: {'total_spent': 0, 'total_bills': 0})
 
         for bill in bills:
-            customer_name = bill.get('customer_name', 'Unknown')
-            grand_total = float(bill.get('grand_total') or 0)
+            # bill is tuple: (id, customer_name, date, bill_number, grand_total, bill_json)
+            customer_name = bill[1] or 'Unknown'  # customer_name is at index 1
+            grand_total = float(bill[4] or 0)  # grand_total is at index 4
 
             customer_data[customer_name]['total_spent'] += grand_total
             customer_data[customer_name]['total_bills'] += 1
@@ -1188,25 +1161,19 @@ def analytics_top_customers():
 @app.route('/api/analytics/stock_analysis')
 def analytics_stock_analysis():
     try:
-        from supabase_client import get_supabase_client
         from collections import defaultdict
 
-        supabase = get_supabase_client()
-
-        # Get all stocks
-        result = supabase.table('stocks')\
-            .select('item_type, quantity, purchase_price')\
-            .execute()
-
-        stocks = result.data
+        # Get all stocks from SQLite
+        stocks = inventory_db.get_all_stocks()
 
         # Group by item type
         type_data = defaultdict(lambda: {'total_qty': 0, 'total_value': 0})
 
         for stock in stocks:
-            item_type = stock.get('item_type') or 'Unknown'
-            quantity = int(stock.get('quantity') or 0)
-            purchase_price = float(stock.get('purchase_price') or 0)
+            # stock is tuple: (id, item_name, item_type, weight, remaining_weight, purity, quantity, purchase_price, vendor_name, image_path, created_at)
+            item_type = stock[2] or 'Unknown'  # item_type is at index 2
+            quantity = int(stock[6] or 0)  # quantity is at index 6
+            purchase_price = float(stock[7] or 0)  # purchase_price is at index 7
 
             type_data[item_type]['total_qty'] += quantity
             type_data[item_type]['total_value'] += quantity * purchase_price
@@ -1234,13 +1201,11 @@ def analytics_stock_analysis():
 def analytics_profit_loss_analysis():
     try:
         from datetime import datetime, timedelta
-        from supabase_client import get_supabase_client
         from collections import defaultdict
 
-        supabase = get_supabase_client()
         time_frame = request.args.get('timeframe', 'monthly')
 
-        # Get bills data from Supabase
+        # Get bills data from SQLite
         if time_frame == 'weekly':
             start_date = (datetime.now() - timedelta(days=28)).strftime('%Y-%m-%d')  # 4 weeks
         elif time_frame == 'monthly':
@@ -1248,27 +1213,22 @@ def analytics_profit_loss_analysis():
         else:  # yearly
             start_date = '1900-01-01'  # Get all data
 
-        result = supabase.table('bills')\
-            .select('date, grand_total')\
-            .gte('date', start_date)\
-            .order('date')\
-            .execute()
-
-        bills = result.data
+        bills = database.get_bills_by_date_range(start_date)
 
         # Group data by period
         grouped_data = defaultdict(float)
 
         for bill in bills:
-            bill_date = bill['date']
-            revenue = float(bill['grand_total'] or 0)
+            # bill is tuple: (id, customer_name, date, bill_number, grand_total, bill_json)
+            bill_date = bill[2]  # date is at index 2
+            revenue = float(bill[4] or 0)  # grand_total is at index 4
 
             if time_frame == 'weekly':
-                # Group by day
-                period = bill_date
+                # Group by day (extract date part if datetime format)
+                period = bill_date.split(' ')[0] if ' ' in bill_date else bill_date
             elif time_frame == 'monthly':
                 # Group by month (YYYY-MM)
-                period = bill_date[:7]
+                period = bill_date[:7] if len(bill_date) >= 7 else bill_date[:4]
             else:  # yearly
                 # Group by year
                 period = bill_date[:4]
